@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuggets Domain Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface2: #f0f2f6;
+    --border: #e0e4ed;
+    --border2: #c8cedc;
+    --text: #1a1f2e;
+    --muted: #6b7490;
+    --accent: #2563eb;
+    --green: #16a34a;
+    --green-dim: rgba(22,163,74,0.08);
+    --red: #dc2626;
+    --red-dim: rgba(220,38,38,0.08);
+    --amber: #b45309;
+    --amber-dim: rgba(180,83,9,0.08);
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px 24px;
+    background: var(--surface);
+    text-align: center;
+    position: relative;
+  }
+
+  .header-badge {
+    position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    border: 1px solid var(--accent); padding: 4px 10px; border-radius: 4px; opacity: 0.6;
+  }
+
+  .logo { display: inline-flex; align-items: center; gap: 14px; justify-content: center; }
+
+  .logo-icon {
+    width: 42px; height: 42px; background: var(--accent); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .logo-icon svg { width: 22px; height: 22px; }
+  .logo-text { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); line-height: 1.1; }
+  .logo-sub { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 40px; }
+
+  .section-label {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px;
+  }
+
+  .input-area {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px; margin-bottom: 24px;
+  }
+
+  .domain-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+  .domain-row { display: flex; gap: 8px; align-items: center; }
+
+  .domain-row input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-family: var(--mono); font-size: 13px; color: var(--text);
+    outline: none; transition: border-color 0.15s;
+  }
+  .domain-row input:focus { border-color: var(--accent); }
+  .domain-row input::placeholder { color: var(--muted); }
+
+  .btn-remove {
+    width: 32px; height: 32px; background: transparent; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .btn-remove:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+  .input-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px;
+    border-radius: 8px; font-family: var(--font); font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+  .btn-success { background: var(--green-dim); border: 1px solid rgba(22,163,74,0.4); color: var(--green); }
+  .btn-success:hover { background: rgba(22,163,74,0.14); }
+
+  .results-area { display: none; }
+  .results-area.visible { display: block; }
+
+  .summary-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 24px; }
+
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; font-family: var(--mono); color: var(--text); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.amber { color: var(--amber); }
+
+  .domain-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+
+  .domain-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+  }
+  .domain-header:hover { background: var(--surface2); }
+
+  .domain-name { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 10px; }
+  .domain-score { display: flex; align-items: center; gap: 12px; }
+
+  .score-badge { font-family: var(--mono); font-size: 12px; padding: 3px 10px; border-radius: 4px; font-weight: 500; }
+  .score-good { background: var(--green-dim); color: var(--green); border: 1px solid rgba(22,163,74,0.25); }
+  .score-warn { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(180,83,9,0.25); }
+  .score-fail { background: var(--red-dim); color: var(--red); border: 1px solid rgba(220,38,38,0.25); }
+
+  .chevron { color: var(--muted); font-size: 18px; transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  .domain-body { display: none; }
+  .domain-body.open { display: block; }
+
+  /* Two-column layout: checks left, reference right */
+  .domain-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+  }
+
+  .checks-col {
+    padding: 20px;
+    border-right: 1px solid var(--border);
+  }
+
+  .reference-col {
+    padding: 20px;
+    background: var(--surface2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Record check cards (left column) */
+  .record-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+  .record-card { border-radius: 9px; padding: 14px 16px; border: 1px solid; }
+  .record-card.pass { border-color: rgba(22,163,74,0.3); background: var(--green-dim); }
+  .record-card.fail { border-color: rgba(220,38,38,0.3); background: var(--red-dim); }
+  .record-card.warn { border-color: rgba(180,83,9,0.3); background: var(--amber-dim); }
+
+  .record-type { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 5px; font-weight: 500; }
+  .pass .record-type { color: var(--green); }
+  .fail .record-type { color: var(--red); }
+  .warn .record-type { color: var(--amber); }
+
+  .record-status { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+  .pass .record-status { color: var(--green); }
+  .fail .record-status { color: var(--red); }
+  .warn .record-status { color: var(--amber); }
+
+  .record-value {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    word-break: break-all; line-height: 1.6; max-height: 64px; overflow-y: auto;
+    border-top: 1px solid; padding-top: 8px; margin-top: 2px;
+  }
+  .pass .record-value { border-color: rgba(22,163,74,0.2); }
+  .fail .record-value { border-color: rgba(220,38,38,0.15); }
+  .warn .record-value { border-color: rgba(180,83,9,0.15); }
+  .record-value::-webkit-scrollbar { width: 3px; }
+  .record-value::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Reference tiles (right column) */
+  .ref-col-heading {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 4px;
+  }
+
+  .ref-tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 14px 15px;
+    border-left: 3px solid;
+  }
+  .ref-tile.pass { border-left-color: var(--green); }
+  .ref-tile.fail { border-left-color: var(--red); }
+  .ref-tile.warn { border-left-color: var(--amber); }
+
+  .ref-tile-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+
+  .ref-tile-label {
+    font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em;
+  }
+  .pass .ref-tile-label { color: var(--green); }
+  .fail .ref-tile-label { color: var(--red); }
+  .warn .ref-tile-label { color: var(--amber); }
+
+  .ref-tile-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .pass .ref-tile-badge { background: var(--green-dim); color: var(--green); }
+  .fail .ref-tile-badge { background: var(--red-dim); color: var(--red); }
+  .warn .ref-tile-badge { background: var(--amber-dim); color: var(--amber); }
+
+  .ref-tile-what { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 8px; }
+
+  .ref-tile-implication {
+    font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 6px;
+  }
+  .pass .ref-tile-implication { display: none; }
+  .fail .ref-tile-implication { background: var(--red-dim); color: #7f1d1d; border: 1px solid rgba(220,38,38,0.18); }
+  .warn .ref-tile-implication { background: var(--amber-dim); color: #78350f; border: 1px solid rgba(180,83,9,0.18); }
+
+  .ref-tile-implication-label { font-weight: 600; display: block; margin-bottom: 2px; font-size: 11px; letter-spacing: 0.03em; }
+
+  .loading-spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid var(--border2); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .progress-bar-wrap { background: var(--border); border-radius: 4px; height: 3px; margin: 12px 0 20px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.3s ease; width: 0%; }
+
+  .status-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-family: var(--mono); margin-bottom: 16px; }
+
+  .download-row { display: flex; gap: 10px; margin-bottom: 24px; align-items: center; }
+
+  @media (max-width: 900px) {
+    .domain-layout { grid-template-columns: 1fr; }
+    .checks-col { border-right: none; border-bottom: 1px solid var(--border); }
+    .record-grid { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 600px) {
+    main { padding: 20px 16px; }
+    header { padding: 20px 16px; }
+    .header-badge { display: none; }
+    .record-grid { grid-template-columns: 1fr; }
+    .summary-bar { grid-template-columns: repeat(2,1fr); }
+    .logo-text { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="5" width="18" height="3" rx="1.5" fill="#fff"/>
+        <rect x="2" y="9.5" width="18" height="3" rx="1.5" fill="#fff"/>
+        <rect x="2" y="14" width="10" height="3" rx="1.5" fill="#fff"/>
+        <circle cx="17.5" cy="15.5" r="3" fill="#fff"/>
+        <path d="M17.5 13.5v4" stroke="#2563eb" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M15.5 15.5h4" stroke="#2563eb" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">Nuggets Domain Checker</div>
+      <div class="logo-sub">MX · SPF · DKIM · DMARC</div>
+    </div>
+  </div>
+  <div class="header-badge">v1.3</div>
+</header>
+
+<main>
+  <div class="input-area">
+    <div class="section-label">Domains to check</div>
+    <div class="domain-list" id="domainList">
+      <div class="domain-row">
+        <input type="text" placeholder="example.com" class="domain-input" />
+        <button class="btn-remove" onclick="removeRow(this)" title="Remove">×</button>
+      </div>
+    </div>
+    <div class="input-actions">
+      <button class="btn btn-ghost" onclick="addRow()">+ Add domain</button>
+      <button class="btn btn-primary" id="checkBtn" onclick="checkAll()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Check records
+      </button>
+    </div>
+  </div>
+
+  <div class="results-area" id="resultsArea">
+    <div class="status-row" id="statusRow"></div>
+    <div class="progress-bar-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="download-row" id="downloadRow" style="display:none">
+      <div class="section-label" style="margin:0;flex:1">Results</div>
+      <button class="btn btn-success" onclick="downloadCSV()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7m0 0L4.5 6.5M7 9l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 10v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Download CSV
+      </button>
+      <button class="btn btn-ghost" onclick="downloadJSON()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7m0 0L4.5 6.5M7 9l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 10v1a1 1 0 001 1h8a1 1 0 001-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Download JSON
+      </button>
+    </div>
+    <div id="domainResults"></div>
+  </div>
+</main>
+
+<script>
+const DNS_API = 'https://dns.google/resolve';
+let allResults = [];
+
+// Static reference data: what each record type does, and the implication of failing
+const RECORD_INFO = {
+  MX: {
+    what: 'MX (Mail Exchanger) records tell other mail servers where to deliver email sent to your domain. Without them, your domain cannot receive email at all.',
+    implication: 'Email sent to your domain will bounce. No one can contact you by email at this address.'
+  },
+  SPF: {
+    what: 'SPF (Sender Policy Framework) lists the mail servers that are authorised to send email on behalf of your domain. Receiving servers check this to spot emails sent from unauthorised sources.',
+    implication: 'Attackers can send email that appears to come from your domain. Phishing and spoofing attacks become trivially easy.'
+  },
+  DKIM: {
+    what: 'DKIM (DomainKeys Identified Mail) adds a cryptographic signature to outgoing emails. This lets receiving servers verify the email genuinely came from your domain and was not altered in transit.',
+    implication: 'There is no way to verify your emails are authentic. They are more likely to be marked as spam and your domain is easier to spoof.'
+  },
+  DMARC: {
+    what: 'DMARC ties SPF and DKIM together. It tells receiving servers what to do when an email fails those checks — monitor, quarantine, or reject it — and sends you reports so you can see who is sending on your behalf.',
+    implication: 'Even with SPF and DKIM in place, there is no enforcement policy. Spoofed emails that fail authentication are still delivered to recipients.'
+  }
+};
+
+function addRow() {
+  const list = document.getElementById('domainList');
+  const row = document.createElement('div');
+  row.className = 'domain-row';
+  row.innerHTML = `<input type="text" placeholder="example.com" class="domain-input"/><button class="btn-remove" onclick="removeRow(this)" title="Remove">×</button>`;
+  list.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function removeRow(btn) {
+  const rows = document.querySelectorAll('.domain-row');
+  if (rows.length <= 1) { btn.closest('.domain-row').querySelector('input').value = ''; return; }
+  btn.closest('.domain-row').remove();
+}
+
+function getDomains() {
+  return [...document.querySelectorAll('.domain-input')]
+    .map(i => i.value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*/,''))
+    .filter(Boolean);
+}
+
+async function queryDNS(name, type) {
+  try {
+    const r = await fetch(`${DNS_API}?name=${encodeURIComponent(name)}&type=${type}`);
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+function parseMX(data) {
+  if (!data || data.Status !== 0) return { found: false, value: null, status: 'fail', records: [], issues: ['No MX records found.'] };
+  const answers = (data.Answer || []).filter(a => a.type === 15);
+  if (!answers.length) return { found: false, value: null, status: 'fail', records: [], issues: ['No MX records found.'] };
+  const records = answers.map(a => {
+    const parts = a.data.trim().split(/\s+/);
+    return { priority: parseInt(parts[0]), host: parts[1] };
+  }).sort((a,b) => a.priority - b.priority);
+  const issues = [];
+  if (records.length === 1) issues.push('Only one mail server configured — no redundancy if it goes offline.');
+  const display = records.map(r => `[priority ${r.priority}] ${r.host}`).join('\n');
+  const status = records.length > 1 ? 'pass' : 'warn';
+  return { found: true, value: display, status, records, issues };
+}
+
+function parseSPF(data) {
+  if (!data || data.Status !== 0) return { found: false, value: null, status: 'fail', issues: ['No SPF record found.'] };
+  const answers = data.Answer || [];
+  const spfAll = answers.filter(a => a.type === 16).map(a => a.data.replace(/"/g,'').replace(/\s+/g,' ').trim());
+  const rec = spfAll.find(s => s.startsWith('v=spf1'));
+  if (!rec) return { found: false, value: null, status: 'fail', issues: ['No SPF record found.'] };
+  const issues = [];
+  if (spfAll.filter(s => s.startsWith('v=spf1')).length > 1) issues.push('Multiple SPF records found — only one is permitted.');
+  if (rec.includes('+all')) issues.push('"+ all" permits any server to send as your domain.');
+  if (rec.includes('?all')) issues.push('"?all" is neutral — unauthorised senders are not blocked.');
+  if (!rec.includes('~all') && !rec.includes('-all') && !rec.includes('?all') && !rec.includes('+all')) issues.push('No "all" mechanism found — record is incomplete.');
+  const hardFail = rec.includes('-all');
+  const softFail = rec.includes('~all');
+  let status = 'pass';
+  if (!hardFail && !softFail) status = 'warn';
+  if (issues.some(i => i.includes('Multiple') || i.includes('any server') || i.includes('permits'))) status = 'warn';
+  return { found: true, value: rec, status, hardFail, issues };
+}
+
+function parseDKIM(selectors, results) {
+  const hit = results.filter(r => r && r.Status === 0 && r.Answer);
+  if (!hit.length) return { found: false, value: null, status: 'fail', issues: ['No DKIM records found for common selectors.'] };
+  const selectorData = selectors.map((s,i) => results[i] && results[i].Status === 0 && results[i].Answer
+    ? { selector: s, value: results[i].Answer.map(a=>a.data.replace(/"/g,'').replace(/\s+/g,' ')).join(' ') }
+    : null).filter(Boolean);
+  const issues = [];
+  const vals = selectorData.map(s => s.value).join(' ');
+  if (vals.includes('k=rsa')) {
+    const keyLen = (vals.match(/p=([A-Za-z0-9+/=]+)/)||[])[1]||'';
+    if (keyLen.length < 172) issues.push('DKIM key may be under 1024 bits — considered weak.');
+  }
+  return { found: true, value: selectorData.map(s=>`[${s.selector}] ${s.value}`).join('\n'), status: issues.length ? 'warn' : 'pass', selectors: selectorData.map(s=>s.selector), issues };
+}
+
+function parseDMARC(data) {
+  if (!data || data.Status !== 0) return { found: false, value: null, status: 'fail', policy: null, issues: ['No DMARC record found.'] };
+  const answers = data.Answer || [];
+  const recs = answers.filter(a => a.type === 16).map(a => a.data.replace(/"/g,'').replace(/\s+/g,' ').trim());
+  const rec = recs.find(r => r.startsWith('v=DMARC1'));
+  if (!rec) return { found: false, value: null, status: 'fail', policy: null, issues: ['No DMARC record found.'] };
+  const issues = [];
+  const pMatch = rec.match(/\bp=(\w+)/);
+  const policy = pMatch ? pMatch[1].toLowerCase() : 'none';
+  if (policy === 'none') issues.push('Policy is "none" — emails are monitored but not blocked or quarantined.');
+  if (policy === 'quarantine') issues.push('Policy is "quarantine" — suspicious emails go to spam, not rejected.');
+  const pctMatch = rec.match(/\bpct=(\d+)/);
+  if (pctMatch && parseInt(pctMatch[1]) < 100) issues.push(`Policy applies to ${pctMatch[1]}% of mail only.`);
+  if (!rec.match(/\bsp=/)) issues.push('No subdomain policy (sp=) defined.');
+  const status = policy === 'reject' ? 'pass' : policy === 'quarantine' ? 'warn' : 'fail';
+  return { found: true, value: rec, status, policy, issues };
+}
+
+function scoreResult(spf, dkim, dmarc, mx) {
+  let score = 0;
+  if (spf.found) score++;
+  if (spf.hardFail) score++;
+  if (dkim.found) score += 2;
+  if (dmarc.found) score++;
+  if (dmarc.policy === 'reject') score++;
+  if (dmarc.policy === 'quarantine') score += 0.5;
+  if (mx.found) score += 0.5;
+  const pct = Math.round((score / 6.5) * 100);
+  if (pct >= 80) return { pct, label: 'Secure', cls: 'score-good' };
+  if (pct >= 40) return { pct, label: 'Partial', cls: 'score-warn' };
+  return { pct, label: 'At Risk', cls: 'score-fail' };
+}
+
+async function checkDomain(domain) {
+  const DKIM_SELECTORS = ['google','selector1','selector2','default','mail','dkim','s1','s2','k1','smtp'];
+  const [spfRaw, dmarcRaw, mxRaw, ...dkimRaws] = await Promise.all([
+    queryDNS(domain, 'TXT'),
+    queryDNS(`_dmarc.${domain}`, 'TXT'),
+    queryDNS(domain, 'MX'),
+    ...DKIM_SELECTORS.map(s => queryDNS(`${s}._domainkey.${domain}`, 'TXT'))
+  ]);
+  const spf = parseSPF(spfRaw);
+  const dkim = parseDKIM(DKIM_SELECTORS, dkimRaws);
+  const dmarc = parseDMARC(dmarcRaw);
+  const mx = parseMX(mxRaw);
+  const score = scoreResult(spf, dkim, dmarc, mx);
+  return { domain, spf, dkim, dmarc, mx, score, ts: new Date().toISOString() };
+}
+
+function statusIcon(st) {
+  if (st === 'pass') return '<span style="color:var(--green)">✓</span>';
+  if (st === 'fail') return '<span style="color:var(--red)">✗</span>';
+  return '<span style="color:var(--amber)">⚠</span>';
+}
+
+function statusLabel(label, rec) {
+  if (label === 'MX') return rec.found ? `${rec.records.length} server${rec.records.length !== 1 ? 's' : ''} found` : 'Not configured';
+  if (label === 'DKIM') return rec.found ? `Signed (${(rec.selectors||[]).join(', ')})` : 'Not detected';
+  if (label === 'DMARC') return rec.found ? `Policy: ${rec.policy}` : 'Missing';
+  return rec.found ? 'Configured' : 'Missing';
+}
+
+function recordCardHtml(label, rec) {
+  const st = rec.found ? (rec.status || 'pass') : 'fail';
+  let valueHtml = rec.value
+    ? rec.value.split('\n').map(l => `<div style="margin-bottom:3px">${l}</div>`).join('')
+    : `<span style="font-style:italic">No record found</span>`;
+  return `
+    <div class="record-card ${st}">
+      <div class="record-type">${label}</div>
+      <div class="record-status">${statusIcon(st)} ${statusLabel(label, rec)}</div>
+      <div class="record-value">${valueHtml}</div>
+    </div>`;
+}
+
+function refTileHtml(label, rec) {
+  const st = rec.found ? (rec.status || 'pass') : 'fail';
+  const info = RECORD_INFO[label];
+  const badgeText = st === 'pass' ? 'Pass' : st === 'warn' ? 'Review' : 'Fail';
+  // Implication only shown when not passing
+  const issues = rec.issues && rec.issues.length ? rec.issues : [];
+  const issueHtml = issues.length
+    ? `<ul style="margin:4px 0 0 0;padding-left:14px;">${issues.map(i=>`<li style="margin-bottom:3px">${i}</li>`).join('')}</ul>`
+    : '';
+  const impHtml = st !== 'pass'
+    ? `<div class="ref-tile-implication"><span class="ref-tile-implication-label">Implication</span>${info.implication}${issueHtml}</div>`
+    : '';
+  return `
+    <div class="ref-tile ${st}">
+      <div class="ref-tile-header">
+        <span class="ref-tile-label">${label}</span>
+        <span class="ref-tile-badge">${badgeText}</span>
+      </div>
+      <div class="ref-tile-what">${info.what}</div>
+      ${impHtml}
+    </div>`;
+}
+
+function renderDomainCard(result, index) {
+  const { domain, spf, dkim, dmarc, mx, score } = result;
+  return `
+  <div class="domain-card" id="card-${index}">
+    <div class="domain-header" onclick="toggleCard(${index})">
+      <div class="domain-name">
+        ${statusIcon(score.pct >= 80 ? 'pass' : score.pct >= 40 ? 'warn' : 'fail')}
+        ${domain}
+      </div>
+      <div class="domain-score">
+        <span class="score-badge ${score.cls}">${score.label} · ${score.pct}%</span>
+        <span class="chevron" id="chevron-${index}">▾</span>
+      </div>
+    </div>
+    <div class="domain-body" id="body-${index}">
+      <div class="domain-layout">
+        <div class="checks-col">
+          <div class="section-label" style="margin-bottom:12px">DNS records</div>
+          <div class="record-grid">
+            ${recordCardHtml('MX', mx)}
+            ${recordCardHtml('SPF', spf)}
+            ${recordCardHtml('DKIM', dkim)}
+            ${recordCardHtml('DMARC', dmarc)}
+          </div>
+        </div>
+        <div class="reference-col">
+          <div class="ref-col-heading">Record reference</div>
+          ${refTileHtml('MX', mx)}
+          ${refTileHtml('SPF', spf)}
+          ${refTileHtml('DKIM', dkim)}
+          ${refTileHtml('DMARC', dmarc)}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(i) {
+  document.getElementById(`body-${i}`).classList.toggle('open');
+  document.getElementById(`chevron-${i}`).classList.toggle('open');
+}
+
+async function checkAll() {
+  const domains = getDomains();
+  if (!domains.length) { alert('Please enter at least one domain.'); return; }
+  const btn = document.getElementById('checkBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> Checking…';
+  allResults = [];
+  document.getElementById('resultsArea').classList.add('visible');
+  document.getElementById('domainResults').innerHTML = '';
+  document.getElementById('summaryBar').innerHTML = '';
+  document.getElementById('downloadRow').style.display = 'none';
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progressBar').style.width = '0%';
+
+  for (let i = 0; i < domains.length; i++) {
+    document.getElementById('statusRow').innerHTML = `<span class="loading-spinner"></span> Querying ${domains[i]}…`;
+    const result = await checkDomain(domains[i]);
+    allResults.push(result);
+    document.getElementById('progressBar').style.width = `${Math.round(((i+1)/domains.length)*100)}%`;
+    document.getElementById('domainResults').innerHTML += renderDomainCard(result, i);
+    toggleCard(i);
+  }
+
+  document.getElementById('progressWrap').style.display = 'none';
+  const total = allResults.length;
+  const secure = allResults.filter(r => r.score.pct >= 80).length;
+  const partial = allResults.filter(r => r.score.pct >= 40 && r.score.pct < 80).length;
+  const atrisk = allResults.filter(r => r.score.pct < 40).length;
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Domains</div><div class="stat-value">${total}</div></div>
+    <div class="stat-card"><div class="stat-label">Secure</div><div class="stat-value green">${secure}</div></div>
+    <div class="stat-card"><div class="stat-label">Partial</div><div class="stat-value amber">${partial}</div></div>
+    <div class="stat-card"><div class="stat-label">At Risk</div><div class="stat-value red">${atrisk}</div></div>`;
+
+  document.getElementById('statusRow').innerHTML = `<span style="color:var(--green)">✓</span> Completed ${total} domain${total!==1?'s':''} — ${new Date().toLocaleTimeString()}`;
+  document.getElementById('downloadRow').style.display = 'flex';
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 7l2 2 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Check records';
+}
+
+function downloadCSV() {
+  const headers = [
+    'Domain',
+    'MX Status','MX Servers','MX Issues','MX — What it does','MX — Implication if missing',
+    'SPF Status','SPF Record','SPF Issues','SPF — What it does','SPF — Implication if missing',
+    'DKIM Status','DKIM Selectors','DKIM Issues','DKIM — What it does','DKIM — Implication if missing',
+    'DMARC Status','DMARC Policy','DMARC Record','DMARC Issues','DMARC — What it does','DMARC — Implication if missing',
+    'Score','Rating','Checked At'
+  ];
+  const rows = [headers];
+  for (const r of allResults) {
+    const mxSt = r.mx.found ? r.mx.status : 'fail';
+    const spfSt = r.spf.found ? r.spf.status : 'fail';
+    const dkimSt = r.dkim.found ? r.dkim.status : 'fail';
+    const dmarcSt = r.dmarc.found ? r.dmarc.status : 'fail';
+    rows.push([
+      r.domain,
+      mxSt, (r.mx.records||[]).map(m=>`${m.priority} ${m.host}`).join('; '), r.mx.issues.join(' | '), RECORD_INFO.MX.what, mxSt !== 'pass' ? RECORD_INFO.MX.implication : '',
+      spfSt, (r.spf.value||'').replace(/,/g,';'), r.spf.issues.join(' | '), RECORD_INFO.SPF.what, spfSt !== 'pass' ? RECORD_INFO.SPF.implication : '',
+      dkimSt, (r.dkim.selectors||[]).join('; '), r.dkim.issues.join(' | '), RECORD_INFO.DKIM.what, dkimSt !== 'pass' ? RECORD_INFO.DKIM.implication : '',
+      dmarcSt, r.dmarc.policy||'', (r.dmarc.value||'').replace(/,/g,';'), r.dmarc.issues.join(' | '), RECORD_INFO.DMARC.what, dmarcSt !== 'pass' ? RECORD_INFO.DMARC.implication : '',
+      r.score.pct + '%', r.score.label, r.ts
+    ]);
+  }
+  const csv = rows.map(row => row.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  download('nuggets-domain-report.csv', csv, 'text/csv');
+}
+
+function downloadJSON() {
+  const out = allResults.map(r => ({
+    ...r,
+    reference: {
+      MX: { ...RECORD_INFO.MX, implication: r.mx.found && r.mx.status === 'pass' ? '' : RECORD_INFO.MX.implication },
+      SPF: { ...RECORD_INFO.SPF, implication: r.spf.found && r.spf.status === 'pass' ? '' : RECORD_INFO.SPF.implication },
+      DKIM: { ...RECORD_INFO.DKIM, implication: r.dkim.found && r.dkim.status === 'pass' ? '' : RECORD_INFO.DKIM.implication },
+      DMARC: { ...RECORD_INFO.DMARC, implication: r.dmarc.found && r.dmarc.status === 'pass' ? '' : RECORD_INFO.DMARC.implication }
+    }
+  }));
+  download('nuggets-domain-report.json', JSON.stringify(out, null, 2), 'application/json');
+}
+
+function download(filename, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.getElementById('domainList').querySelector('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addRow();
+});
+</script>
+</body>
+</html>
